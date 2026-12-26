@@ -35,6 +35,7 @@ test("setup initialization preserves customized settings and is idempotent", asy
 	assert.equal(settings.compaction.keepRecentTokens, 2000);
 	assert.equal(settings.compaction.reserveTokens, 4096);
 	assert.equal(settings.defaultModel, MODEL);
+	assert.equal(settings.httpIdleTimeoutMs, 45 * 60 * 1000);
 });
 
 test("invalid user JSON fails without replacing the original", async (t) => {

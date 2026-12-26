@@ -64,6 +64,7 @@ Setup imports a completed model from a standard local Ollama store when possible
 otherwise it downloads `huihui_ai/qwen3.5-abliterated:9b` (approximately 6.6 GB).
 It creates `loki-qwen3.5:9b` with a 16,384-token context, retaining the original
 template. Generation is capped at 4,096 tokens and thinking is off by default.
+The request timeout defaults to 45 minutes to accommodate slow local inference.
 `model-install.json` records the exact downloaded model digest and server version.
 
 The CLI and Ollama must agree about context length. If you change `num_ctx` in

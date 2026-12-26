@@ -48,6 +48,7 @@ export function defaults(url) {
 			compaction: { enabled: true, reserveTokens: 4096, keepRecentTokens: 4096 },
 			branchSummary: { reserveTokens: 4096 },
 			cacheWarming: "off",
+			httpIdleTimeoutMs: 45 * 60 * 1000,
 			enableInstallTelemetry: false,
 			enableAnalytics: false,
 			quietStartup: "header",
