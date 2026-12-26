@@ -3,8 +3,14 @@ import { configureHttpDispatcher } from "../core/http-dispatcher.ts";
 
 export function setupCli(): void {
 	process.title = APP_NAME;
-	process.env.PI_CODING_AGENT = "true";
-	process.env.AI_AGENT = "pi";
+	process.env.LOKI_CODING_AGENT = "true";
+	process.env.AI_AGENT = APP_NAME;
+	// Keep the upstream runtime's internal switches, but make local operation
+	// intrinsic to this fork, including direct invocations of the built CLI.
+	process.env.PI_OFFLINE = "1";
+	process.env.PI_SKIP_VERSION_CHECK = "1";
+	process.env.PI_TELEMETRY = "0";
+	process.env.OTEL_SDK_DISABLED = "true";
 	process.emitWarning = (() => {}) as typeof process.emitWarning;
 
 	// Configure undici before provider SDKs issue requests. Settings are applied

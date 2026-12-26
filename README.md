@@ -1,164 +1,115 @@
-<p align="center">
-  <a href="https://pi.dev">
-    <img alt="pi logo" src="https://pi.dev/logo-auto.svg" width="128">
-  </a>
-</p>
-<p align="center">
-  <a href="https://discord.com/invite/3cU7Bz4UPx"><img alt="Discord" src="https://img.shields.io/badge/discord-community-5865F2?style=flat-square&logo=discord&logoColor=white" /></a>
-  <a href="https://www.npmjs.com/package/@earendil-works/pi-coding-agent"><img alt="npm" src="https://img.shields.io/npm/v/@earendil-works/pi-coding-agent?style=flat-square" /></a>
-</p>
+# Loki
 
-> New issues and PRs from new contributors are auto-closed by default. Maintainers review auto-closed issues daily. See [CONTRIBUTING.md](CONTRIBUTING.md).
+A local coding agent with a terminal interface, persistent sessions, file editing,
+search, and shell tools. Loki is a source fork of [Pi](https://github.com/earendil-works/pi),
+connected to **Qwen3.5 9B abliterated through Ollama**. No account or API key is needed.
 
-# Pi
+## Run
 
-Pi is a minimal, extensible agent harness that you can make your own.
-
-Adapt Pi to your workflows, not the other way around. Customize Pi with [extensions](packages/coding-agent/docs/extensions.md), [skills](packages/coding-agent/docs/skills.md), [prompt templates](packages/coding-agent/docs/prompt-templates.md), and [themes](packages/coding-agent/docs/themes.md). Bundle them as [Pi packages](packages/coding-agent/docs/packages.md) and share via npm or git.
-
-Pi ships with powerful defaults but skips features like sub-agents and plan mode. Ask Pi to build what you want, or install a package that does it your way.
-
-Use Pi [interactively](packages/coding-agent/docs/usage.md), automate it in [print or JSON mode](packages/coding-agent/docs/cli.md), control it over [RPC](packages/coding-agent/docs/rpc.md), or build apps with the [Pi TypeScript SDK](packages/coding-agent/docs/sdk.md). See [OpenClaw](https://github.com/OpenClaw/OpenClaw) for a real-world integration.
-
-## Getting started
-
-Install the command-line interface:
-
-```bash
-curl -fsSL https://pi.dev/install.sh | sh
+```sh
+cd /path/to/your/project
+loki
 ```
 
-On Windows:
+Other entry points:
 
-```shell
-powershell -c "irm https://pi.dev/install.ps1 | iex"
+```sh
+loki setup                  # Download/configure the model; safe to repeat
+loki doctor                 # Check the local runtime and model
+loki -p "Explain this repo" # Print an answer and exit
+loki --continue             # Resume this project's last session
+loki --resume               # Choose a saved session
+loki --help
 ```
 
-The installer pins all dependencies and updates Pi with `pi update`. Alternatively, install directly with npm, which does not pin transitive dependencies:
+In the interface, use `/model`, `/settings`, `/thinking`, `/compact`, `/resume`,
+`/export`, and `/quit`. Escape cancels a running turn. The default terminal theme
+uses green accents, compact tool output, and a project/model/context footer.
+`loki --tui-mode fullscreen` selects Pi's existing full-screen presentation.
 
-```bash
-npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+## Install from this checkout
+
+Requires Linux, Node.js 22.19+, npm, Ollama, ripgrep (`rg`), and `fd` (or `fdfind`).
+Use the current supported Ollama release if an older version cannot load Qwen3.5.
+
+```sh
+npm ci --ignore-scripts
+npm run prepare:loki
+npm run build:offline
+npm run install:loki
+loki setup
+loki doctor
 ```
 
-Pi requires Node.js 22.19 or newer. The macOS, Linux, and Windows installers can install it if needed. Pi does not require dependency lifecycle scripts for a normal npm installation.
+The installer creates `~/.local/bin/loki`, pointing at this checkout. Keep this
+directory in place and put `~/.local/bin` on PATH. Rebuild after source changes.
+To uninstall the command, remove that symlink; configuration and models remain
+in `~/.loki` until you choose to remove them.
 
-Start Pi in the directory where you want it to work:
+Dependencies and the model need an initial download. Model catalog metadata is
+bundled with its upstream checksum, so subsequent preparation/builds do not need
+Pi's servers. Runtime startup never refreshes the upstream catalog or checks for
+updates. Update this fork by reviewing upstream changes and rebuilding it;
+`loki update` cannot replace it with upstream Pi.
 
-```bash
-cd /path/to/project
-pi
+## Local inference
+
+Loki uses a separate user-owned Ollama server at `127.0.0.1:11435`. It starts the
+server when needed with cloud features disabled, and stops only a server it
+started. An existing server is reused. Your system Ollama service on port 11434
+is not changed. Keep concurrent Loki invocations on a separately running Ollama
+server if they need to share a long-lived inference process.
+
+Setup imports a completed model from a standard local Ollama store when possible;
+otherwise it downloads `huihui_ai/qwen3.5-abliterated:9b` (approximately 6.6 GB).
+It creates `loki-qwen3.5:9b` with a 16,384-token context, retaining the original
+template. Generation is capped at 4,096 tokens and thinking is off by default.
+`model-install.json` records the exact downloaded model digest and server version.
+
+The CLI and Ollama must agree about context length. If you change `num_ctx` in
+Ollama, update `contextWindow` in `models.json` as well. Compaction starts with
+4,096 tokens reserved for output and retains 4,096 recent tokens.
+
+On this laptop, plan for CPU inference. Available RAM is sufficient for the
+quantized weights; prompt length and reasoning can make responses slow.
+
+| Configuration | Location/default |
+|---|---|
+| Settings | `~/.loki/agent/settings.json` |
+| Provider/model configuration | `~/.loki/agent/models.json` |
+| Sessions | `~/.loki/agent/sessions` |
+| Project resources | `.loki/` in the working project |
+| Model storage | `~/.loki/ollama/models` |
+| Server log | `~/.loki/ollama/server.log` |
+| `LOKI_HOME` | Override the `.loki` data root |
+| `LOKI_CODING_AGENT_DIR` | Override the agent configuration directory |
+| `LOKI_OLLAMA_URL` | Override the local endpoint for setup/startup |
+| `LOKI_OLLAMA_BIN` | Override the Ollama executable |
+| `LOKI_BIN_DIR` | Override the install destination |
+
+After initialization, edit the Ollama `baseUrl` in `models.json` when changing
+endpoints; setup preserves user configuration. An explicitly supplied existing
+server is responsible for its own cloud settings. Loki never falls back to a
+cloud model. Hosted `/share` is disabled; `/export` and `/bug` write local files.
+Extensions and shell commands retain their normal capabilities, including network
+access when a task uses it. This is a local inference configuration, not a network
+sandbox. Tools run with your user permissions and respect Pi's project-trust flow.
+
+## Development and provenance
+
+The fork starts at Pi `v1.0.4`, commit
+`7c10bd4337495ee613f2224843ecdf349b80d1df`; see [loki/upstream.json](loki/upstream.json).
+Pi provides the agent loop, provider protocol, tools, and sessions. Loki adds a
+local launcher/setup layer, branding, defaults, and a bundled UI extension.
+Internal `@earendil-works/pi-*` imports and upstream SDK contracts are retained.
+The advanced reference under `packages/coding-agent/docs` describes those upstream
+interfaces; this README is authoritative for Loki's installation and defaults.
+
+```sh
+npm run test:loki
+npm run check
+npm run build:offline
 ```
 
-For a built-in AI provider, run `/login` inside Pi to connect a subscription or API key. Then give Pi a task.
-
-See the [documentation](https://pi.dev/docs/latest) for full setup and usage instructions, or [visit pi.dev](https://pi.dev) for demos.
-
-## Run with Nix
-
-```bash
-nix run github:earendil-works/pi/stable
-```
-
-`stable` points at the latest release. Install it with `nix profile add github:earendil-works/pi/stable` and update with `nix profile upgrade pi`. Use a release tag such as `github:earendil-works/pi/v1.0.0` to pin a version, or `github:earendil-works/pi` for unreleased changes on `main`. Nix builds Pi from source.
-
-Supports ARM64 and x86-64 on Linux and macOS. Use `nix build .` or `nix run .` to build or run your checkout.
-
-Nix builds are offline, so the bundled model data comes from a pi.dev model catalog revision pinned in `nix/model-catalog.json`. At runtime, Pi still overlays newer catalog data from pi.dev as usual. The Nix workflow replaces the pin on `main` when it no longer matches the checkout, for example after a provider is added or gains a new model type. To refresh it by hand:
-
-```bash
-npm run update:model-catalog-pin
-```
-
-## Packages
-
-This monorepo contains the Pi CLI and its supporting libraries.
-
-| Package | Description |
-|---------|-------------|
-| **[@earendil-works/chord](packages/chord)** | Standalone application-composition runtime for services, replicated state, RPC, and plugins |
-| **[@earendil-works/pi-telemetry](packages/telemetry)** | Vendor-neutral telemetry contracts, reference adapter, conformance tests, and typed schemas |
-| **[@earendil-works/pi-ai](packages/ai)** | Unified multi-provider LLM API (OpenAI, Anthropic, Google, etc.) |
-| **[@earendil-works/pi-durable](packages/durable)** | Durable conversation, task, and document runtime |
-| **[@earendil-works/pi-agent-core](packages/agent)** | Agent runtime with tool calling and state management |
-| **[@earendil-works/pi-coding-agent](packages/coding-agent)** | Interactive coding agent CLI |
-| **[@earendil-works/pi-tui](packages/tui)** | Terminal UI library with differential rendering |
-
-For Slack/chat automation and workflows see [earendil-works/pi-chat](https://github.com/earendil-works/pi-chat).
-
-## Permissions & Containerization
-
-Pi does not include a built-in permission system for restricting filesystem, process, network, or credential access. By default, it runs with the permissions of the user and process that launched it.
-
-If you need stronger boundaries, containerize or sandbox Pi. See [packages/coding-agent/docs/containerization.md](packages/coding-agent/docs/containerization.md) for three patterns:
-
-- **Gondolin extension**: keep `pi` and provider auth on the host while routing built-in tools and `!` commands into a local Linux micro-VM.
-- **Plain Docker**: run the whole `pi` process in a local container for simple isolation.
-- **OpenShell**: run the whole `pi` process in a policy-controlled sandbox.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines and [AGENTS.md](AGENTS.md) for project-specific rules (for both humans and agents).  Longer term plans for Pi can also be found in [RFCs](https://rfc.earendil.com/keyword/pi/).
-
-## Development
-
-```bash
-npm install --ignore-scripts  # Install all dependencies without running lifecycle scripts
-npm run build         # Refresh model data, then build all packages
-npm run build:offline # Rebuild using existing model data without network access
-npm run check         # Lint, format, and type check
-./test.sh            # Run tests (skips LLM-dependent tests without API keys)
-./pi-test.sh         # Run pi from sources (can be run from any directory)
-```
-
-## Building standalone binaries from release source
-
-GitHub releases include a versioned source archive covered by the release's `SHA256SUMS` file. Extract it and run the same build script used for the official standalone binaries:
-
-```bash
-VERSION="<release-version>"
-tar -xzf "pi-${VERSION}-source.tar.gz"
-cd "pi-${VERSION}"
-./scripts/build-binaries.sh --offline-model-data --platform linux-x64 --out "$PWD/out"
-```
-
-The archive includes release model data and native prebuilds. `--offline-model-data` uses that model data without refreshing provider catalogs. The script installs dependencies and builds the executable with its runtime assets; pass `--skip-install` if dependencies are already provided.
-
-## Supply-chain hardening
-
-We treat npm dependency changes as reviewed code changes.
-
-- Direct external dependencies are pinned to exact versions. Internal workspace packages remain version-ranged.
-- `.npmrc` sets `save-exact=true` and `min-release-age=2` to avoid same-day dependency releases during npm resolution.
-- `package-lock.json` is the dependency ground truth. Pre-commit blocks accidental lockfile commits unless `PI_ALLOW_LOCKFILE_CHANGE=1` is set.
-- `npm run check` verifies pinned direct deps, native TypeScript import compatibility, and the generated coding-agent install lock.
-- The pi.dev installer installs from `packages/coding-agent/install-lock/`, generated from the root lockfile, to pin transitive deps. The npm package does not pin transitive deps.
-- Release smoke tests use `npm run release:local` to build, pack, and create isolated npm and Bun installs outside the repo before tagging a release.
-- Local release installs, documented npm installs, and `pi update --self` use `--ignore-scripts` where supported.
-- CI installs with `npm ci --ignore-scripts`, and a scheduled GitHub workflow runs `npm audit --omit=dev` plus `npm audit signatures --omit=dev`.
-- Install lock generation has an explicit allowlist for dependency lifecycle scripts; new lifecycle-script deps fail checks until reviewed.
-
-## Share your OSS coding agent sessions
-
-If you use Pi or other coding agents for open source work, please share your sessions.
-
-Public OSS session data helps improve coding agents with real-world tasks, tool use, failures, and fixes instead of toy benchmarks.
-
-For the full explanation, see [this post on X](https://x.com/badlogicgames/status/2037811643774652911).
-
-To publish sessions, use [`badlogic/pi-share-hf`](https://github.com/badlogic/pi-share-hf). Read its README.md for setup instructions. All you need is a Hugging Face account, the Hugging Face CLI, and `pi-share-hf`.
-
-You can also watch [this video](https://x.com/badlogicgames/status/2041151967695634619), where I show how I publish my `pi-mono` sessions.
-
-I regularly publish my own `pi-mono` work sessions here:
-
-- [badlogicgames/pi-mono on Hugging Face](https://huggingface.co/datasets/badlogicgames/pi-mono)
-
-## License
-
-MIT
-
-<p align="center">
-  <a href="https://pi.dev">pi.dev</a> domain graciously donated by
-  <br /><br />
-  <a href="https://exe.dev"><img src="packages/coding-agent/docs/images/exy.png" alt="Exy mascot" width="48" /><br />exe.dev</a>
-</p>
+MIT for the source fork; original copyright and third-party notices are retained.
+The selected model is distributed separately under its listed Apache-2.0 license.

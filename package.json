@@ -51,7 +51,11 @@
 		"release:minor": "node scripts/release.mjs minor",
 		"release:major": "node scripts/release.mjs major",
 		"release:fix-links": "node scripts/release-notes.mjs fix-github-releases",
-		"prepare": "husky"
+		"prepare": "husky",
+		"loki": "node loki/cli.mjs",
+		"install:loki": "node loki/install.mjs",
+		"test:loki": "node --test loki/*.test.mjs",
+		"prepare:loki": "node loki/prepare.mjs"
 	},
 	"devDependencies": {
 		"@anthropic-ai/sandbox-runtime": "0.0.26",

@@ -14,12 +14,51 @@ packages/ai/src/providers/.model-generation-*/
 
 # Environment
 .env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+.envrc
+
+# Credentials and private keys
+auth.json
+mcp-auth.json
+credentials.json
+.netrc
+.pypirc
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+.aws/
+.ssh/
+
+# Local agent state, models and session exports
+.loki/
+.ollama/
+.codex/
+.agents/
+.pi/agent/
+.pi/sessions/
+.pi/auth.json
+.pi/mcp-auth.json
+.pi/settings.json
+.pi/models.json
+*.gguf
+*.safetensors
+loki-*.html
+loki-*.jsonl
+pi-bug-report-*.zip
+loki-bug-report-*.zip
 
 # Editor files
 .vscode/
 .zed/
 .idea/
 .claude/
+Thumbs.db
 *.swp
 *.swo
 *~
